@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minar Admin</title>
+<style>body{background:#050505;color:#f6f1e4;font:15px/1.5 sans-serif;max-width:760px;margin:auto;padding:14px}h2{color:#e8bd5f}
+input,select,button{padding:9px;margin:3px 0;background:#171717;color:#f6f1e4;border:1px solid #3a3017;border-radius:6px;font:inherit}button{background:#e8bd5f;color:#111;cursor:pointer;border:0;font-weight:600}
+.r{border-bottom:1px dotted #3a3017;padding:8px 0}.off{opacity:.45}pre{white-space:pre-wrap;font:inherit}</style></head><body>
+<h2>Hotel Minar – Admin</h2>
+<div id="lg"><input id="pw" type="password" placeholder="Password"> <button onclick="login()">Login</button></div>
+<div id="ad" hidden>
+<h2>Orders</h2><div id="ord"></div>
+<h2>Naya item</h2>
+<input id="cat" placeholder="Category (jaise Chicken Main Course)"><br><input id="nm" placeholder="Item ka naam"><br>
+<input id="hf" type="number" placeholder="Half price (optional)"> <input id="fl" type="number" placeholder="Full price"><br>
+<button onclick="addItem()">Item jodo aur WhatsApp pe share karo</button>
+<h2>Menu (on/off)</h2><div id="its"></div></div>
+<script>
+let T="";const $=id=>document.getElementById(id);
+const H=()=>({"Content-Type":"application/json","x-token":T});
+async function login(){const r=await fetch("/api/admin/login",{method:"POST",headers:H(),body:JSON.stringify({password:$("pw").value})});
+ if(!r.ok)return alert("Galat password");T=(await r.json()).token;$("lg").hidden=true;$("ad").hidden=false;load()}
+async function load(){
+ const o=await (await fetch("/api/admin/orders",{headers:H()})).json();
+ $("ord").innerHTML=o.map(x=>`<div class="r ${x.status=="done"?"off":""}"><b>#${x.id} ${x.name}</b> • ₹${x.total} • ${x.phone} <button onclick="done(${x.id})">${x.status=="done"?"Done ✓":"Done karo"}</button><pre>${JSON.parse(x.items).join("\n")}\n${x.address}</pre></div>`).join("")||"Abhi koi order nahi.";
+ const i=await (await fetch("/api/admin/items",{headers:H()})).json();
+ $("its").innerHTML=i.map(x=>`<div class="r ${x.avail?"":"off"}">${x.name} ₹${x.full} <button onclick="tg(${x.id})">${x.avail?"Band karo":"Chalu karo"}</button></div>`).join("")}
+async function done(id){await fetch(`/api/admin/orders/${id}/done`,{method:"POST",headers:H()});load()}
+async function tg(id){await fetch(`/api/admin/items/${id}/toggle`,{method:"POST",headers:H()});load()}
+async function addItem(){const b={cat:$("cat").value,name:$("nm").value,half:+$("hf").value||0,full:+$("fl").value};
+ if(!b.cat||!b.name||!b.full)return alert("Category, naam aur Full price zaruri hai");
+ await fetch("/api/admin/items",{method:"POST",headers:H(),body:JSON.stringify(b)});
+ const m=`🍽️ *Hotel Minar me NAYA!*\n${b.name} – ₹${b.full}\nOrder karo: ${location.origin}`;
+ window.open("https://wa.me/?text="+encodeURIComponent(m));load()}
+</script></body></html>

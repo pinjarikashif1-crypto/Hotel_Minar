@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel Minar – Online Order, Bhusawal</title>
+<meta name="description" content="Hotel Minar Family Restaurant, Bhusawal. Menu dekho aur WhatsApp pe order karo.">
+<link rel="icon" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--card:#111;--gold:#e8bd5f;--gold2:#b98d2e;--ink:#f6f1e4;--mut:#a79d86;--line:#3a3017}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Hind,sans-serif;padding-bottom:90px}
+header{text-align:center;padding:22px 16px 10px;border-bottom:1px solid var(--line)}
+header img{width:150px;max-width:50%}
+h1{font:700 clamp(30px,8vw,52px)/1.1 "Playfair Display",serif;color:var(--gold);letter-spacing:.04em}
+.tag{color:var(--mut);font-style:italic}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line)}
+nav button{flex:none;background:none;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font:inherit;cursor:pointer}
+nav button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:600}
+main{max-width:760px;margin:auto;padding:8px 14px}
+h2{font:600 24px "Playfair Display",serif;color:var(--gold);margin:22px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dotted var(--line)}
+.it b{font-weight:500}
+.pr{display:flex;gap:6px;flex:none}
+.pr button{background:var(--card);color:var(--gold);border:1px solid var(--gold2);border-radius:8px;padding:6px 10px;font:600 14px Hind;cursor:pointer;min-width:74px}
+.pr button:hover,.pr button:focus-visible{background:var(--gold);color:#111;outline:none}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--gold);color:#111;border:0;padding:16px;font:600 18px Hind;cursor:pointer;display:none;width:100%}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;z-index:9}
+#sheet>div{position:absolute;bottom:0;left:0;right:0;max-height:92vh;overflow:auto;background:#0c0c0c;border-top:2px solid var(--gold);padding:18px;max-width:640px;margin:auto}
+.ci{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dotted var(--line)}
+.q button{width:30px;height:30px;border-radius:50%;border:1px solid var(--gold2);background:none;color:var(--gold);font-size:18px;cursor:pointer}
+input,textarea{width:100%;margin-top:8px;padding:11px;background:#171717;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit}
+.go{width:100%;margin-top:14px;padding:14px;background:var(--gold);border:0;border-radius:10px;font:600 17px Hind;cursor:pointer}
+footer{text-align:center;color:var(--mut);padding:30px 14px;font-size:14px}footer a{color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){nav button{transition:background .2s}}
+</style></head><body>
+<header><img src="logo.png" alt="Hotel Minar logo"><h1>HOTEL MINAR</h1><p>Family Restaurant</p><p class="tag">“The Perfect Place To Be”</p></header>
+<nav id="nav"></nav><main id="menu"><p>Menu load ho raha hai…</p></main>
+<footer><p><a href="tel:7249445129">7249445129</a> | <a href="tel:8830615497">8830615497</a></p><p>Kela Godown Ke Pass, Khadka Choufully, Bhusawal</p></footer>
+<button id="bar" onclick="openCart()"></button>
+<div id="sheet" onclick="if(event.target===this)this.style.display='none'"><div>
+<h2 style="margin-top:0">Aapka Order</h2><div id="cart"></div>
+<p style="margin-top:12px"><b id="tot"></b></p>
+<input id="n" placeholder="Aapka naam" autocomplete="name">
+<input id="p" placeholder="Phone number" type="tel" autocomplete="tel">
+<textarea id="a" rows="2" placeholder="Pura pata (delivery ke liye) ya 'Hotel me aaunga'"></textarea>
+<button class="go" onclick="send()">WhatsApp pe order bhejo</button></div></div>
+<script>
+let items=[],cart=JSON.parse(localStorage.cart||"[]");
+const $=id=>document.getElementById(id);
+fetch("/api/menu").then(r=>r.json()).then(d=>{items=d.items;draw()}).catch(()=>$("menu").innerHTML="<p>Menu load nahi hua. Page refresh karo.</p>");
+function draw(){
+  const cats=[...new Set(items.map(i=>i.cat))];
+  $("nav").innerHTML=cats.map((c,k)=>`<button onclick="document.getElementById('c${k}').scrollIntoView({behavior:'smooth'})">${c}</button>`).join("");
+  $("menu").innerHTML=cats.map((c,k)=>`<h2 id="c${k}">${c}</h2>`+items.filter(i=>i.cat==c).map(i=>
+    `<div class="it"><b>${i.name}</b><div class="pr">${i.half?`<button onclick="add(${i.id},'half')">Half ₹${i.half}</button>`:""}<button onclick="add(${i.id},'full')">${i.half?"Full ":""}₹${i.full}</button></div></div>`).join("")).join("");
+  upd();
+}
+const price=l=>{const i=items.find(x=>x.id==l.id);return l.size=="half"&&i.half?i.half:i.full};
+function add(id,size){const l=cart.find(x=>x.id==id&&x.size==size);l?l.qty++:cart.push({id,size,qty:1});upd()}
+function chg(k,d){cart[k].qty+=d;if(cart[k].qty<1)cart.splice(k,1);upd();openCart()}
+function upd(){localStorage.cart=JSON.stringify(cart);
+  const n=cart.reduce((s,l)=>s+l.qty,0),t=cart.reduce((s,l)=>s+price(l)*l.qty,0);
+  $("bar").style.display=n?"block":"none";$("bar").textContent=`Cart dekho: ${n} item • ₹${t}`}
+function openCart(){
+  if(!cart.length){$("sheet").style.display="none";return}
+  $("cart").innerHTML=cart.map((l,k)=>{const i=items.find(x=>x.id==l.id);return `<div class="ci"><span>${i.name}${i.half?" ("+l.size+")":""}<br><small>₹${price(l)}</small></span><span class="q"><button onclick="chg(${k},-1)">−</button> ${l.qty} <button onclick="chg(${k},1)">+</button></span></div>`}).join("");
+  $("tot").textContent="Total: ₹"+cart.reduce((s,l)=>s+price(l)*l.qty,0);$("sheet").style.display="block"}
+async function send(){
+  const name=$("n").value.trim(),phone=$("p").value.trim(),address=$("a").value.trim();
+  if(!name||phone.length<10||!address)return alert("Naam, 10 digit phone aur pata bharo.");
+  const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,address,items:cart})});
+  if(!r.ok)return alert("Order nahi gaya. Dobara try karo.");
+  const d=await r.json();cart=[];upd();$("sheet").style.display="none";location.href=d.wa_url}
+</script></body></html>
