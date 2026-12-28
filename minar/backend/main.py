@@ -1,7 +1,11 @@
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-
+import os
+import sqlite3
+import json
+import urllib.parse
+import secrets
 WA_NUMBER = os.getenv("WA_NUMBER", "917249445129")      # bhai ka WhatsApp number (91 ke saath)
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "minar123")  # Render me zarur badlo
 DB = os.getenv("DB_PATH", "minar.db")
